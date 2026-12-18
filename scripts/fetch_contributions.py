@@ -3,16 +3,18 @@
 No token needed: reads https://github.com/users/<user>/contributions for the
 last year, then once per calendar year since the account was created for the
 lifetime stats. Repo count and join date come from the public REST API.
+
+Standard library only: CI installs nothing, so no outside code runs with the
+workflow's write token.
 """
 import json
 import os
 import re
+import urllib.request
 from collections import defaultdict
 from datetime import date, datetime
+from html.parser import HTMLParser
 from pathlib import Path
-
-import requests
-from bs4 import BeautifulSoup
 
 USERNAME = os.environ.get("GH_USER", "captainrogers69")
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,27 +26,61 @@ COUNT_RE = re.compile(r"^([\d,]+) contributions?")
 HEADERS = {"User-Agent": "profile-art-bot"}
 
 
+def get(url):
+    """GET over HTTPS; raises on any HTTP error status, like raise_for_status()."""
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return resp.read().decode("utf-8")
+
+
+class Calendar(HTMLParser):
+    """Collects the day cells and their <tool-tip> texts from the calendar HTML."""
+
+    def __init__(self):
+        super().__init__()
+        self.cells = []  # (id, date, level) of each td.ContributionCalendar-day[data-date]
+        self.tips = {}  # tool-tip "for" id -> its text
+        self._tip = None
+        self._text = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "td" and "data-date" in a and "ContributionCalendar-day" in (a.get("class") or "").split():
+            self.cells.append((a.get("id"), a["data-date"], a.get("data-level")))
+        elif tag == "tool-tip":
+            self._tip, self._text = a.get("for"), []
+
+    def handle_endtag(self, tag):
+        if tag == "tool-tip" and self._tip is not None:
+            self.tips[self._tip] = "".join(self._text).strip()
+            self._tip = None
+
+    def handle_data(self, data):
+        if self._tip is not None:
+            self._text.append(data)
+
+
 def fetch_days(year=None):
     url = f"https://github.com/users/{USERNAME}/contributions"
     if year:
         url += f"?from={year}-01-01&to={year}-12-31"
-    resp = requests.get(url, headers=HEADERS, timeout=30)
-    resp.raise_for_status()
-    soup = BeautifulSoup(resp.text, "html.parser")
+    cal = Calendar()
+    cal.feed(get(url))
+    cal.close()
 
     tips = {}
-    for tip in soup.find_all("tool-tip"):
-        m = COUNT_RE.match(tip.get_text(strip=True))
-        tips[tip.get("for")] = int(m.group(1).replace(",", "")) if m else 0
+    for tip_for, text in cal.tips.items():
+        m = COUNT_RE.match(text)
+        tips[tip_for] = int(m.group(1).replace(",", "")) if m else 0
 
     days = []
-    for td in soup.select("td.ContributionCalendar-day[data-date]"):
-        if year and not td["data-date"].startswith(str(year)):
+    for cell_id, day, level in cal.cells:
+        if year and not day.startswith(str(year)):
             continue  # yearly calendars pad with days from neighbouring years
         days.append({
-            "date": td["data-date"],
-            "count": tips.get(td.get("id"), 0),
-            "level": int(td.get("data-level", 0)),
+            "date": day,
+            "count": tips.get(cell_id, 0),
+            "level": int(level or 0),
         })
     if not days:
         raise SystemExit("no contribution cells found; GitHub markup changed?")
@@ -76,9 +112,7 @@ def streaks(days):
 
 
 def lifetime():
-    resp = requests.get(f"https://api.github.com/users/{USERNAME}", headers=HEADERS, timeout=30)
-    resp.raise_for_status()
-    user = resp.json()
+    user = json.loads(get(f"https://api.github.com/users/{USERNAME}"))
     since = datetime.fromisoformat(user["created_at"].replace("Z", "+00:00")).year
 
     days, per_year = [], {}

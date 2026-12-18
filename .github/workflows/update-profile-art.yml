@@ -10,27 +10,48 @@ name: Update profile art
       - "scripts/**"
       - ".github/workflows/update-profile-art.yml"
 
-permissions:
-  contents: write
+# Nothing by default. The one job below asks for exactly what it needs.
+permissions: {}
 
 concurrency:
   group: profile-art
   cancel-in-progress: false
 
+# Runs no outside code: GitHub's own checkout (pinned to a commit), then this
+# repo's scripts with Python's standard library, jq and git from the runner.
 jobs:
   heatmap:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # persist-credentials: false keeps the token out of .git/config, so only
+      # the Commit step below can push.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          python-version: "3.11"
-          cache: pip
-          cache-dependency-path: scripts/requirements.txt
-      - run: pip install -r scripts/requirements.txt
-      - run: python scripts/fetch_contributions.py
-      - run: python scripts/render_heatmap_svg.py
-      - uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: "chore: refresh contribution graph [skip ci]"
-          file_pattern: "data/contributions.json contrib-heatmap.svg"
+          persist-credentials: false
+
+      - name: Fetch contributions
+        run: python3 scripts/fetch_contributions.py
+
+      - name: Check the data
+        run: jq -e -f scripts/check-contributions.jq data/contributions.json > /dev/null
+
+      - name: Draw the heatmap
+        run: python3 scripts/render_heatmap_svg.py
+
+      - name: Commit
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git add data/contributions.json contrib-heatmap.svg
+          if git diff --cached --quiet; then
+            echo "No changes."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "chore: refresh contribution graph [skip ci]"
+          AUTH=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$AUTH"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH" push origin HEAD:main

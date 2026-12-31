@@ -156,26 +156,29 @@ def pic(url, f, width, alt, small=True):
 GH = "https://github.com/captainrogers69/"
 MAIL = re.search(r'mailto:[^"\')\s]+', (ROOT / "README.md").read_text()).group()  # same link the live README has
 
-# ---------- one engineering story, told like the app tiles ----------
+# ---------- IDBABA: the product on top (Microsoft Store), how it is wired below (design notes on GitHub) ----------
+# Screens are crops of the public store screenshot, which uses sample guests.
 TEAL, DARK = "#12a594", "#073b35"
 
 
-def talk(boxes, size):
-    """Coloured blocks that touch: what the scanner says, what carries it, what the app hears."""
-    return "".join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{bg}"/>'
-                   + text(x + w / 2, y + h / 2 + size * .35, size, s, fg, "middle") for x, y, w, h, bg, fg, s in boxes)
+def window(f, x, y, w, ratio, rx):
+    return (f'<clipPath id="w"><rect x="{x}" y="{y}" width="{w}" height="{w * ratio + 40:.1f}" rx="{rx}"/></clipPath><g class="up"><image '
+            f'href="data:image/webp;base64,{b64(HERE / f)}" x="{x}" y="{y}" width="{w}" height="{w * ratio:.1f}" clip-path="url(#w)"/></g>')
 
 
-alt = "idgtb: the ID scanner speaks .NET, the app speaks Flutter, so I built the translator. Opens the design notes."
-save("idgtb.svg", 1200, 430, TEAL, text(24, 82, 62, "The ID scanner speaks .NET.", INK) + text(24, 150, 62, "The app speaks Flutter.", INK)
-     + text(24, 206, 29, "So I built the translator. See how idgtb works.", INK)
-     + f'<g transform="translate({1176 - R} 6)">{arrow(56, INK, TEAL)}</g>'
-     + talk([(0, 270, 420, 160, DARK, WHITE, "32-bit .NET scanner"), (420, 270, 360, 160, "#ffc933", INK, "JSON, line by line"),
-             (780, 270, 420, 160, "#c9b6ff", INK, "Flutter app")], 34), alt)
-save("idgtb-s.svg", 400, 262, TEAL, text(10, 38, 27, "The ID scanner speaks .NET.", INK) + text(10, 70, 27, "The app speaks Flutter.", INK)
-     + text(10, 104, 18, "So I built the translator.", INK) + text(10, 128, 18, "See how idgtb works.", INK)
-     + talk([(0, 154, 134, 108, DARK, WHITE, ".NET scanner"), (134, 154, 132, 108, "#ffc933", INK, "JSON lines"),
-             (266, 154, 134, 108, "#c9b6ff", INK, "Flutter app")], 18), alt)
+STEPS = [(DARK, WHITE, "ID reader", "speaks 32-bit .NET"), ("#ffc933", INK, "My helper", "turns it into JSON"), ("#c9b6ff", INK, "Windows app", "written in Flutter")]
+APP_ALT = "IDBABA, hotel check-in on the Microsoft Store. Scan the ID and the form fills itself."
+HOW_ALT = "How it works: the ID reader speaks 32-bit .NET, my helper turns it into JSON, the Windows app is written in Flutter. Opens the design notes."
+save("idbaba.svg", 1200, 682, TEAL, text(24, 50, 36, "IDBABA", INK) + text(24, 84, 26, "Hotel check-in, on the Microsoft Store", INK)
+     + text(24, 172, 74, "Scan the ID. The form fills itself.", INK) + f'<g transform="translate({1176 - R} 0)">{arrow(56, INK, TEAL)}</g>'
+     + window("idbaba-window.webp", 24, 222, 1152, 560 / 1398, 14), APP_ALT)
+save("idbaba-s.svg", 400, 318, TEAL, text(10, 28, 20, "IDBABA", INK) + text(10, 49, 16, "Hotel check-in, on the Microsoft Store", INK)
+     + text(10, 90, 32, "Scan the ID.", INK) + text(10, 124, 32, "The form fills itself.", INK)
+     + window("idbaba-form.webp", 10, 146, 380, 458 / 1008, 8), APP_ALT)
+save("idbaba-how.svg", 1200, 150, DARK, "".join(f'<rect x="{k * 400}" width="401" height="150" fill="{bg}"/>' + text(k * 400 + 24, 70, 40, a, fg)
+     + text(k * 400 + 24, 108, 27, b, fg) for k, (bg, fg, a, b) in enumerate(STEPS)) + f'<g transform="translate({1176 - R} 0)">{arrow(46, INK, "#c9b6ff")}</g>', HOW_ALT)
+save("idbaba-how-s.svg", 400, 186, DARK, "".join(f'<rect y="{k * 62}" width="400" height="63" fill="{bg}"/>' + text(10, k * 62 + 38, 21, a, fg)
+     + text(156, k * 62 + 38, 18, b, fg) for k, (bg, fg, a, b) in enumerate(STEPS)), HOW_ALT)
 
 CONTACT = [(MAIL, "l-mail", "Email me", "#ffc933"), ("https://linkedin.com/in/mayank-mobiledev", "l-in", "LinkedIn", "#c9b6ff"),
            ("https://x.com/captainroger69", "l-x", "X", "#ffb3d1"), ("https://mayank-mobiledev.in", "l-site", "Website", "#ff5b3a")]
@@ -192,9 +195,9 @@ My first name is spelled in apps I've worked on. Tap a letter to open one.
 
 <p>{ART}</p>
 
-[Weave]({W}) and [DUM-E]({D}) are my own. I led search at [AllEvents]({AE}), where downloads passed 450k in my time there, and I'm a product engineer on [Toskie]({TO}), [Go2Homes]({G}) and [Intelligere]({I}). Mostly Flutter on Android, iOS and Mac, with Node.js and TypeScript behind it.
+[Weave]({W}) and [DUM-E]({D}) are my own. I led search at [AllEvents]({AE}), where downloads passed 450k in my time there, and I'm a product engineer on [Toskie]({TO}), [Go2Homes]({G}) and [Intelligere]({I}). Mostly Flutter on Android, iOS, Mac and Windows, with Node.js and TypeScript behind it.
 
-<p>{pic(GH + "idgtb-releases", "idgtb", "100%", alt)}</p>
+<p>{pic("https://apps.microsoft.com/detail/9nzz5j28gbm2", "idbaba", "100%", APP_ALT)}{pic(GH + "idgtb-releases", "idbaba-how", "100%", HOW_ALT)}</p>
 
 When a Flutter plugin I need falls behind, I patch it. Take my forks of [uni_links]({GH}uni_links), [flutter_notification_listener]({GH}flutter_notification_listener) or [web_browser]({GH}web_browser) if you're stuck on the same thing.
 

@@ -72,11 +72,11 @@ def letter_y(c):
 
 def letter_n(c):
     return (poly([(L, B), (L, T), (112, T), (R - 84, 432), (R - 84, T), (R, T), (R, B), (288, B), (L + 84, 262), (L + 84, B)], c)
-            + poster("poster-allevents", 104, 130, 192, c, -17))
+            + poster("poster-intelligere", 104, 130, 192, c, -17))
 
 
 def letter_k(c):
-    return (poly([(230, 330), (290, T), (R + 10, T), (296, 340), (R + 14, B), (290, B), (230, 420)], c) + poster("poster-intelligere", L, T, 226, c))
+    return (poly([(230, 330), (290, T), (R + 10, T), (296, 340), (R + 14, B), (290, B), (230, 420)], c) + poster("poster-allevents", L, T, 226, c))
 
 
 # file, app, what I did, field, label colour, letter colour, letter. A new app takes the next letter.
@@ -84,8 +84,8 @@ TILES = [("m-weave", "Weave", "My own app", "#ffc933", INK, INK, letter_m),
          ("a-go2homes", "Go2Homes", "Product engineer", "#c9b6ff", INK, "#4a1f86", lambda c: letter_a("poster-go2homes", c)),
          ("y-dume", "DUM-E", "My own app", "#ffb3d1", INK, "#3a1030", letter_y),
          ("a-toskie", "Toskie", "Product engineer", "#14213d", WHITE, "#d9b8f0", lambda c: letter_a("poster-toskie", c, True)),
-         ("n-allevents", "AllEvents", "Mobile engineer", "#ff5b3a", INK, INK, letter_n),
-         ("k-intelligere", "Intelligere", "Product engineer", "#12a594", INK, "#073b35", letter_k)]
+         ("n-intelligere", "Intelligere", "Product engineer", "#12a594", INK, "#073b35", letter_n),
+         ("k-allevents", "AllEvents", "Mobile engineer", "#ff5b3a", INK, INK, letter_k)]
 
 
 def arrow(size, fg, bg):
@@ -135,7 +135,7 @@ save("yadav-s.svg", 400, 176, INK, year(8, 18, 384 / 53)
 
 PLAY = "https://play.google.com/store/apps/details?id="
 LINKS = ["https://weave.mayank-mobiledev.in", PLAY + "com.rogers.go2homes", "https://dume.mayank-mobiledev.in",
-         PLAY + "com.toskie.app", PLAY + "com.amitech.allevents", PLAY + "com.app.intelligere"]
+         PLAY + "com.toskie.app", PLAY + "com.app.intelligere", PLAY + "com.amitech.allevents"]
 
 
 def pic(url, f, width, alt, small=True):
@@ -143,7 +143,6 @@ def pic(url, f, width, alt, small=True):
     return f'<a href="{url}"><picture>{src}<img src="{f}.svg" width="{width}" align="top" alt="{alt}"></picture></a>'
 
 
-GH = "https://github.com/captainrogers69/"
 MAIL = re.search(r'mailto:[^"\')\s]+', (ROOT / "README.md").read_text()).group()  # same link the live README has
 
 # ---------- two Windows apps, half width each. Screens are crops of the public store screenshots (sample data) ----------
@@ -171,17 +170,17 @@ for _, f, label, bg in CONTACT:
 
 ART = ("".join(pic(u, t[0], "33.33%", f"{t[1]}: {t[2]}") for u, t in zip(LINKS, TILES))
        + pic("https://mayank-mobiledev.in", "yadav", "100%", f"Yadav, drawn from {total} contributions in the last year"))
-(HERE / "README.md").write_text(f"""# Hi, I'm Mayank, a senior mobile engineer at CodeVIT.
+(HERE / "README.md").write_text(f"""# Hi, I'm Mayank. I make apps.
 
-My first name is spelled in apps I've worked on. Tap a letter to open one.
+From the first sketch to the store, for phones, Macs and PCs. Senior mobile engineer at CodeVIT.
 
 <p>{ART}</p>
 
-I build for phones, Macs and PCs, mostly in Flutter.
+Mostly Flutter, some Swift, and Node.js behind it.
 
 <p>{"".join(pic(w[0], w[1], "50%", f"{w[2]}: {w[3]}. On the Microsoft Store.") for w in WINDOWS)}</p>
 
-More on GitHub: [how IDBABA reads an ID]({GH}idgtb-releases), and my forks of [uni_links]({GH}uni_links), [flutter_notification_listener]({GH}flutter_notification_listener) and [web_browser]({GH}web_browser).
+Got an app in mind? Let's talk.
 
 <p>{"".join(pic(u, f, "25%", label) for u, f, label, _ in CONTACT)}</p>
 """)

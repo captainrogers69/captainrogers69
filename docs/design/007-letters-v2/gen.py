@@ -31,7 +31,7 @@ def shot(name, x, y, w, ratio, rot=0, rx=.1, delay=0.0):
     h = w * ratio
     return (f'<g transform="rotate({rot} {x + w / 2} {y + h / 2})"><g class="up" style="animation-delay:{delay}s">'
             f'<clipPath id="s{n}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{w * rx}"/></clipPath>'
-            f'<image href="data:image/webp;base64,{b64(SCREENS / (name + ".webp"))}" x="{x}" y="{y}" width="{w}" height="{h}" '
+            f'<image href="data:image/webp;base64,{b64(next(p for p in (HERE / f"{name}.webp", SCREENS / f"{name}.webp") if p.exists()))}" x="{x}" y="{y}" width="{w}" height="{h}" '
             f'preserveAspectRatio="xMidYMin slice" clip-path="url(#s{n})"/></g></g>')
 
 
@@ -64,7 +64,7 @@ def letter_m(c):
 
 def letter_a_legs(c):
     return (poly([(L, B), (152, T), (248, T), (124, B)], c) + poly([(110, 352), (300, 352), (300, 420), (90, 420)], c)
-            + shot("ae1-1", 190, 106, 140, 3.2, -17.5, delay=.12))
+            + shot("go2homes", 190, 106, 140, 3.2, -17.5, delay=.12))
 
 
 def letter_y(c):
@@ -81,20 +81,20 @@ def letter_a_map(c):
 def letter_n(c):
     return (poly([(L, B), (L, T), (L + 88, T), (L + 88, B)], c) + poly([(R - 88, B), (R - 88, T), (R, T), (R, B)], c)
             + f'<clipPath id="n"><path d="M{L} {T}H{L + 112}L{R} {B}H{R - 112}Z"/></clipPath><g clip-path="url(#n)">'
-            + shot("go2home-3", -10, 60, 420, 975 / 547, rx=0) + "</g>")
+            + shot("allevents", 0, 80, 400, 470 / 443, rx=0) + "</g>")
 
 
 def letter_k(c):
     return (poly([(186, 282), (272, T), (R + 4, T), (268, 300), (R + 8, B), (R - 104, B), (186, 330)], c)
-            + shot("intelligere2-2", L, T, 178, 995 / 441, delay=.16))
+            + shot("intelligere", L, T, 194, 420 / 194, delay=.16))
 
 
 # file, app, what I did, field, label colour, letter colour, letter. A new app takes the next letter.
 TILES = [("m-weave", "Weave", "My own app", "#ffc933", INK, INK, letter_m),
-         ("a-allevents", "AllEvents", "Mobile engineer", "#ff5b3a", INK, INK, letter_a_legs),
+         ("a-go2homes", "Go2Homes", "Product engineer", "#c9b6ff", INK, "#4a1f86", letter_a_legs),
          ("y-dume", "DUM-E", "My own app", "#ffb3d1", INK, "#3a1030", letter_y),
          ("a-toskie", "Toskie", "Product engineer", "#14213d", WHITE, "#d9b8f0", letter_a_map),
-         ("n-go2homes", "Go2Homes", "Product engineer", "#c9b6ff", INK, "#4a1f86", letter_n),
+         ("n-allevents", "AllEvents", "Mobile engineer", "#ff5b3a", INK, INK, letter_n),
          ("k-intelligere", "Intelligere", "Product engineer", "#12a594", INK, WHITE, letter_k)]
 
 
@@ -144,8 +144,8 @@ save("yadav-s.svg", 400, 176, INK, year(8, 18, 384 / 53)
      f"Yadav, drawn from {total} contributions in the last year")
 
 PLAY = "https://play.google.com/store/apps/details?id="
-LINKS = ["https://weave.mayank-mobiledev.in", PLAY + "com.amitech.allevents", "https://dume.mayank-mobiledev.in",
-         PLAY + "com.toskie.app", PLAY + "com.rogers.go2homes", PLAY + "com.app.intelligere"]
+LINKS = ["https://weave.mayank-mobiledev.in", PLAY + "com.rogers.go2homes", "https://dume.mayank-mobiledev.in",
+         PLAY + "com.toskie.app", PLAY + "com.amitech.allevents", PLAY + "com.app.intelligere"]
 
 
 def pic(url, f, width, alt, small=True):

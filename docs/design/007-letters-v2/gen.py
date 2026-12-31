@@ -86,7 +86,7 @@ TILES = [("m-weave", "Weave", "My own app", "#ffc933", INK, INK, letter_m),
          ("y-dume", "DUM-E", "My own app", "#ffb3d1", INK, "#3a1030", letter_y),
          ("a-toskie", "Toskie", "Product engineer", "#14213d", WHITE, "#d9b8f0", lambda c: letter_a("screen-toskie", c, True)),
          ("n-allevents", "AllEvents", "Mobile engineer", "#ff5b3a", INK, INK, letter_n),
-         ("k-intelligere", "Intelligere", "Product engineer", "#12a594", INK, WHITE, letter_k)]
+         ("k-intelligere", "Intelligere", "Product engineer", "#12a594", INK, "#073b35", letter_k)]
 
 
 def arrow(size, fg, bg):

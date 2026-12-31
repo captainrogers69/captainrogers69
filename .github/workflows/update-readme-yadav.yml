@@ -1,0 +1,51 @@
+name: Update README surname strip
+
+# Redraws readme/yadav*.svg after the daily data refresh. Kept apart from
+# "Update profile art" on purpose: that job writes data/contributions.json,
+# which the portfolio site reads, and nothing here may get in its way.
+"on":
+  workflow_run:
+    workflows: ["Update profile art"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: {}
+
+# Nothing by default. The one job below asks for exactly what it needs.
+permissions: {}
+
+# Same group as the data job, so the two never push at the same moment.
+concurrency:
+  group: profile-art
+  cancel-in-progress: false
+
+jobs:
+  yadav:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # ref: main picks up the commit the data job has just pushed.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Draw the strip
+        run: python3 scripts/make_readme_art.py yadav
+
+      - name: Commit
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git add readme/yadav.svg readme/yadav-s.svg
+          if git diff --cached --quiet; then
+            echo "No changes."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "chore: refresh README surname strip [skip ci]"
+          AUTH=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$AUTH"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH" push origin HEAD:main

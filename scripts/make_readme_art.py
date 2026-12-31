@@ -1,0 +1,164 @@
+"""Draw the images in readme/ that README.md shows. Standard library only.
+
+    python3 scripts/make_readme_art.py          all of them, after changing a tile
+    python3 scripts/make_readme_art.py yadav    only the YADAV strip (the daily job runs this)
+
+Reads data/contributions.json and never writes it: the portfolio site uses that file.
+readme/src holds the store posters and the font (Archivo, SIL Open Font License).
+To swap an app, edit TILES here and the matching link in README.md.
+"""
+import base64
+import json
+import sys
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+HERE = ROOT / "readme"
+SRC = HERE / "src"
+data = json.loads((ROOT / "data/contributions.json").read_text())
+INK, WHITE = "#101114", "#ffffff"
+
+
+def b64(p):
+    return base64.b64encode(p.read_bytes()).decode()
+
+
+FONT = b64(SRC / "Archivo.woff2")
+
+
+def text(x, y, size, s, fill, anchor="start"):
+    return (f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" text-anchor="{anchor}" '
+            f'letter-spacing="{-size * .025:.2f}">{s}</text>')
+
+
+def save(name, w, h, bg, body, label):
+    (HERE / name).write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{label}"><style>'
+        f'@font-face{{font-family:A;src:url(data:font/woff2;base64,{FONT})}}text{{font-family:A,system-ui,sans-serif;font-weight:700}}'
+        '@media (prefers-reduced-motion:no-preference){.up{animation:up .9s cubic-bezier(.16,1,.3,1) backwards}}'
+        f'@keyframes up{{from{{transform:translateY(60px)}}}}</style><rect width="{w}" height="{h}" fill="{bg}"/>{body}</svg>')
+
+
+# ---------- YADAV: 5 letters x 9 weeks + 4 gaps x 2 weeks = the 53 weeks of the calendar ----------
+GLYPH = {"Y": ["##.....##", "###...###", ".###.###.", "..#####..", "...###...", "...###...", "...###..."],
+         "A": ["...###...", "..#####..", ".###.###.", ".##...##.", "#########", "#########", "##.....##"],
+         "D": ["#######..", "########.", "##....###", "##.....##", "##....###", "########.", "#######.."],
+         "V": ["##.....##", "##.....##", "###...###", ".##...##.", ".###.###.", "..#####..", "...###..."]}
+ON = ["..".join(GLYPH[ch][r] for ch in "YADAV") for r in range(7)]
+
+
+def year(x, y, step):
+    days = data["days"]
+    first = date.fromisoformat(days[0]["date"])
+    sunday = first.toordinal() - (first.weekday() + 1) % 7
+    lv = {divmod(date.fromisoformat(d["date"]).toordinal() - sunday, 7): d["level"] for d in days}
+    out = []
+    for c in range(53):
+        for r in range(7):
+            level, on = min(lv.get((c, r), 0), 4), ON[r][c] == "#"
+            s = step * (.9 if on else .26)
+            fill = (["#7d5f2a", "#ffd866", "#ffc933", "#ff9a3a", "#ff5b3a"] if on else ["#3a3f49"] + ["#8a7440"] * 4)[level]
+            out.append(f'<rect x="{x + c * step + (step - s) / 2:.1f}" y="{y + r * step + (step - s) / 2:.1f}" '
+                       f'width="{s:.1f}" height="{s:.1f}" rx="{s * .16:.1f}" fill="{fill}"/>')
+    return "".join(out)
+
+
+total = f'{data["stats"]["total"]:,}'
+save("yadav.svg", 1200, 330, INK, year(24, 34, 1152 / 53)
+     + text(24, 246, 40, "My last year on GitHub, drawn as my surname.", WHITE)
+     + text(24, 292, 27, f"{total} contributions. The brighter the square, the busier the day.", "#c3c8d1"),
+     f"Yadav, drawn from {total} contributions in the last year")
+save("yadav-s.svg", 400, 176, INK, year(8, 18, 384 / 53)
+     + text(10, 112, 23, "My last year on GitHub", WHITE) + text(10, 146, 18, f"{total} contributions. Brighter is busier.", "#c3c8d1"),
+     f"Yadav, drawn from {total} contributions in the last year")
+
+if sys.argv[1:] == ["yadav"]:
+    sys.exit()
+
+# ---------- MAYANK: one tile per app, 400 x 590. A whole store poster is one stroke of each letter, framed in the letter's colour ----------
+L, R, T, B = 24, 376, 104, 590
+
+
+def poly(pts, fill):
+    return f'<path d="M{"L".join(f"{x} {y}" for x, y in pts)}Z" fill="{fill}"/>'
+
+
+def img(name, x, y, w, h, rx, key):
+    return (f'<clipPath id="{key}"><rect x="{x}" y="{y}" width="{w}" height="{h:.1f}" rx="{rx}"/></clipPath><image href="data:image/webp;base64,'
+            f'{b64(SRC / f"{name}.webp")}" x="{x}" y="{y}" width="{w}" height="{h:.1f}" preserveAspectRatio="xMidYMin slice" clip-path="url(#{key})"/>')
+
+
+def poster(name, x, y, w, c, rot=0):
+    """A whole store poster (phone-shaped), w wide including its frame, cropped only by the tile's bottom edge."""
+    f, sw = 8, w - 16
+    h = sw * 2.165
+    return (f'<g transform="rotate({rot} {x + w / 2} {y + h / 2 + f:.1f})"><g class="up"><rect x="{x}" y="{y}" width="{w}" height="{h + 2 * f:.1f}" rx="{w * .1:.1f}" fill="{c}"/>'
+            + img(name, x + f, y + f, sw, h, round(sw * .075, 1), "p") + "</g></g>")
+
+
+def letter_m(c):
+    return (poly([(L, B), (L, T), (112, T), (200, 236), (288, T), (R, T), (R, B)], c) + poster("poster-weave", 88, 244, 224, c))
+
+
+def letter_a(name, c, flip=False):
+    """One solid leg and the bar, one leaning poster. flip puts it on the left leg."""
+    m = (lambda x: 400 - x) if flip else (lambda x: x)
+    leg = poly([(m(8), B), (m(102), 200), (m(190), 200), (m(98), B)], c) + poly([(m(60), 448), (m(230), 448), (m(230), 514), (m(40), 514)], c)
+    return leg + poster(name, m(238) - 108, 122, 216, c, 13 if flip else -13)
+
+
+def letter_y(c):
+    return (poly([(L, T), (138, T), (200, 214), (262, T), (R, T), (250, 312), (250, B), (150, B), (150, 312)], c)
+            + f'<g class="up"><rect x="8" y="306" width="384" height="245" rx="18" fill="{c}"/>{img("poster-dume", 14, 312, 372, 372 / 1.6, 12, "d")}</g>')
+
+
+def letter_n(c):
+    return (poly([(L, B), (L, T), (112, T), (R - 84, 432), (R - 84, T), (R, T), (R, B), (288, B), (L + 84, 262), (L + 84, B)], c)
+            + poster("poster-intelligere", 104, 130, 192, c, -17))
+
+
+def letter_k(c):
+    return (poly([(230, 330), (290, T), (R + 10, T), (296, 340), (R + 14, B), (290, B), (230, 420)], c) + poster("poster-allevents", L, T, 226, c))
+
+
+# file, app, what I did, field, label colour, letter colour, letter. A new app takes the next letter.
+TILES = [("m-weave", "Weave", "My own app", "#ffc933", INK, INK, letter_m),
+         ("a-go2homes", "Go2Homes", "Product engineer", "#c9b6ff", INK, "#4a1f86", lambda c: letter_a("poster-go2homes", c)),
+         ("y-dume", "DUM-E", "My own app", "#ffb3d1", INK, "#3a1030", letter_y),
+         ("a-toskie", "Toskie", "Product engineer", "#14213d", WHITE, "#d9b8f0", lambda c: letter_a("poster-toskie", c, True)),
+         ("n-intelligere", "Intelligere", "Product engineer", "#12a594", INK, "#073b35", letter_n),
+         ("k-allevents", "AllEvents", "Mobile engineer", "#ff5b3a", INK, INK, letter_k)]
+
+
+def arrow(size, fg, bg):
+    """Says "this opens something" on every tile."""
+    x, y, k = R - size, 22, size / 46
+    return (f'<circle cx="{x + size / 2}" cy="{y + size / 2}" r="{size / 2}" fill="{fg}"/><path transform="translate({x} {y}) scale({k})" '
+            f'd="M16 30L30 16M19 16H30V27" fill="none" stroke="{bg}" stroke-width="4.5"/>')
+
+
+for f, name, role, bg, fg, c, draw in TILES:
+    alt = f"{name}. {role}. Opens the app's page."
+    save(f"{f}.svg", 400, B, bg, draw(c) + text(L, 50, 36, name, fg) + text(L, 82, 25, role, fg) + arrow(46, fg, bg), alt)
+    save(f"{f}-s.svg", 400, B + 28, bg, f'<g transform="translate(0 28)">{draw(c)}</g>' + text(L, 60, 50, name, fg) + text(L, 108, 40, role, fg), alt)
+
+# ---------- two Windows apps, half width each. Screens are crops of the public store screenshots (sample data) ----------
+def window(f, x, y, w, ratio, rx):
+    return (f'<clipPath id="w"><rect x="{x}" y="{y}" width="{w}" height="{w * ratio + 40:.1f}" rx="{rx}"/></clipPath><g class="up"><image '
+            f'href="data:image/webp;base64,{b64(SRC / f)}" x="{x}" y="{y}" width="{w}" height="{w * ratio:.1f}" clip-path="url(#w)"/></g>')
+
+
+WINDOWS = [("idbaba", "IDBABA", "Designed and built for a client", "Built for a client", "#12a594",
+            ("Scan the ID.", "The form fills itself."), "idbaba-form.webp", "idbaba-card.webp", 232 / 372),
+           ("offerlyiq", "OfferlyIQ", "Co-developer and designer", "Co-developer", "#ff5b3a",
+            ("Practise out loud.", "Get a score."), "offerlyiq-score.webp", "offerlyiq-card.webp", 257 / 412)]
+for f, name, role, short, bg, (l1, l2), wide, tight, ratio in WINDOWS:
+    alt = f"{name}. {role}. {l1} {l2} On the Microsoft Store."
+    save(f"{f}.svg", 600, 440, bg, text(L, 50, 34, name, INK) + text(L, 80, 23, role, INK) + text(L, 142, 46, l1, INK) + text(L, 190, 46, l2, INK)
+         + f'<g transform="translate({576 - R} 0)">{arrow(46, INK, bg)}</g>' + window(wide, L, 214, 552, 458 / 1008, 12), alt)
+    save(f"{f}-s.svg", 400, 346, bg, text(L, 60, 48, name, INK) + text(L, 102, 34, short, INK) + window(tight, L, 128, 352, ratio, 14), alt)
+
+for f, label, bg in (("l-mail", "Email me", "#ffc933"), ("l-in", "LinkedIn", "#c9b6ff"), ("l-x", "X", "#ffb3d1"), ("l-site", "Website", "#ff5b3a")):
+    save(f"{f}.svg", 300, 120, bg, text(150, 74, 40, label, INK, "middle"), label)
+    save(f"{f}-s.svg", 300, 180, bg, text(150, 110, 58, label, INK, "middle"), label)

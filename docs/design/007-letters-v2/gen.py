@@ -170,7 +170,7 @@ for _, f, label, bg in CONTACT:
 
 ART = ("".join(pic(u, t[0], "33.33%", f"{t[1]}: {t[2]}") for u, t in zip(LINKS, TILES))
        + pic("https://mayank-mobiledev.in", "yadav", "100%", f"Yadav, drawn from {total} contributions in the last year"))
-(HERE / "README.md").write_text(f"""# Hi, I'm Mayank. I make apps.
+(HERE / "README.md").write_text(f"""# Hi, I'm Mayank. If it has a screen, I'll build for it.
 
 From the first sketch to the store, for phones, Macs and PCs. Senior mobile engineer at CodeVIT.
 

@@ -91,7 +91,7 @@ def letter_k(c):
 
 # file, app, what I did, field, label colour, letter colour, letter. A new app takes the next letter.
 TILES = [("m-weave", "Weave", "My own app", "#ffc933", INK, INK, letter_m),
-         ("a-allevents", "AllEvents", "I led search", "#ff5b3a", INK, INK, letter_a_legs),
+         ("a-allevents", "AllEvents", "Mobile engineer", "#ff5b3a", INK, INK, letter_a_legs),
          ("y-dume", "DUM-E", "My own app", "#ffb3d1", INK, "#3a1030", letter_y),
          ("a-toskie", "Toskie", "Product engineer", "#14213d", WHITE, "#d9b8f0", letter_a_map),
          ("n-go2homes", "Go2Homes", "Product engineer", "#c9b6ff", INK, "#4a1f86", letter_n),
@@ -156,29 +156,22 @@ def pic(url, f, width, alt, small=True):
 GH = "https://github.com/captainrogers69/"
 MAIL = re.search(r'mailto:[^"\')\s]+', (ROOT / "README.md").read_text()).group()  # same link the live README has
 
-# ---------- IDBABA: the product on top (Microsoft Store), how it is wired below (design notes on GitHub) ----------
-# Screens are crops of the public store screenshot, which uses sample guests.
-TEAL, DARK = "#12a594", "#073b35"
-
-
+# ---------- two Windows apps, half width each. Screens are crops of the public store screenshots (sample data) ----------
 def window(f, x, y, w, ratio, rx):
     return (f'<clipPath id="w"><rect x="{x}" y="{y}" width="{w}" height="{w * ratio + 40:.1f}" rx="{rx}"/></clipPath><g class="up"><image '
             f'href="data:image/webp;base64,{b64(HERE / f)}" x="{x}" y="{y}" width="{w}" height="{w * ratio:.1f}" clip-path="url(#w)"/></g>')
 
 
-STEPS = [(DARK, WHITE, "ID reader", "speaks 32-bit .NET"), ("#ffc933", INK, "My helper", "turns it into JSON"), ("#c9b6ff", INK, "Windows app", "written in Flutter")]
-APP_ALT = "IDBABA, hotel check-in on the Microsoft Store. Scan the ID and the form fills itself."
-HOW_ALT = "How it works: the ID reader speaks 32-bit .NET, my helper turns it into JSON, the Windows app is written in Flutter. Opens the design notes."
-save("idbaba.svg", 1200, 682, TEAL, text(24, 50, 36, "IDBABA", INK) + text(24, 84, 26, "Hotel check-in, on the Microsoft Store", INK)
-     + text(24, 172, 74, "Scan the ID. The form fills itself.", INK) + f'<g transform="translate({1176 - R} 0)">{arrow(56, INK, TEAL)}</g>'
-     + window("idbaba-window.webp", 24, 222, 1152, 560 / 1398, 14), APP_ALT)
-save("idbaba-s.svg", 400, 318, TEAL, text(10, 28, 20, "IDBABA", INK) + text(10, 49, 16, "Hotel check-in, on the Microsoft Store", INK)
-     + text(10, 90, 32, "Scan the ID.", INK) + text(10, 124, 32, "The form fills itself.", INK)
-     + window("idbaba-form.webp", 10, 146, 380, 458 / 1008, 8), APP_ALT)
-save("idbaba-how.svg", 1200, 150, DARK, "".join(f'<rect x="{k * 400}" width="401" height="150" fill="{bg}"/>' + text(k * 400 + 24, 70, 40, a, fg)
-     + text(k * 400 + 24, 108, 27, b, fg) for k, (bg, fg, a, b) in enumerate(STEPS)) + f'<g transform="translate({1176 - R} 0)">{arrow(46, INK, "#c9b6ff")}</g>', HOW_ALT)
-save("idbaba-how-s.svg", 400, 186, DARK, "".join(f'<rect y="{k * 62}" width="400" height="63" fill="{bg}"/>' + text(10, k * 62 + 38, 21, a, fg)
-     + text(156, k * 62 + 38, 18, b, fg) for k, (bg, fg, a, b) in enumerate(STEPS)), HOW_ALT)
+STORE = "https://apps.microsoft.com/detail/"
+WINDOWS = [(STORE + "9nzz5j28gbm2", "idbaba", "IDBABA", "Designed and built for a client", "Built for a client", "#12a594",
+            ("Scan the ID.", "The form fills itself."), "idbaba-form.webp", "idbaba-card.webp", 232 / 372),
+           (STORE + "9nwg3hcbzvfw", "offerlyiq", "OfferlyIQ", "Co-developer and designer", "Co-developer", "#ff5b3a",
+            ("Practise out loud.", "Get a score."), "offerlyiq-score.webp", "offerlyiq-card.webp", 257 / 412)]
+for _, f, name, role, short, bg, (l1, l2), wide, tight, ratio in WINDOWS:
+    alt = f"{name}. {role}. {l1} {l2} On the Microsoft Store."
+    save(f"{f}.svg", 600, 440, bg, text(L, 50, 34, name, INK) + text(L, 80, 23, role, INK) + text(L, 142, 46, l1, INK) + text(L, 190, 46, l2, INK)
+         + f'<g transform="translate({576 - R} 0)">{arrow(46, INK, bg)}</g>' + window(wide, L, 214, 552, 458 / 1008, 12), alt)
+    save(f"{f}-s.svg", 400, 350, bg, text(L, 60, 48, name, INK) + text(L, 102, 34, short, INK) + window(tight, L, 128, 352, ratio, 14), alt)
 
 CONTACT = [(MAIL, "l-mail", "Email me", "#ffc933"), ("https://linkedin.com/in/mayank-mobiledev", "l-in", "LinkedIn", "#c9b6ff"),
            ("https://x.com/captainroger69", "l-x", "X", "#ffb3d1"), ("https://mayank-mobiledev.in", "l-site", "Website", "#ff5b3a")]
@@ -188,18 +181,17 @@ for _, f, label, bg in CONTACT:
 
 ART = ("".join(pic(u, t[0], "33.33%", f"{t[1]}: {t[2]}") for u, t in zip(LINKS, TILES))
        + pic("https://mayank-mobiledev.in", "yadav", "100%", f"Yadav, drawn from {total} contributions in the last year"))
-W, AE, D, TO, G, I = LINKS
 (HERE / "README.md").write_text(f"""# Hi, I'm Mayank, a senior mobile engineer at CodeVIT.
 
 My first name is spelled in apps I've worked on. Tap a letter to open one.
 
 <p>{ART}</p>
 
-[Weave]({W}) and [DUM-E]({D}) are my own. I led search at [AllEvents]({AE}), where downloads passed 450k in my time there, and I'm a product engineer on [Toskie]({TO}), [Go2Homes]({G}) and [Intelligere]({I}). Mostly Flutter on Android, iOS, Mac and Windows, with Node.js and TypeScript behind it.
+I build for phones, Macs and PCs, mostly in Flutter.
 
-<p>{pic("https://apps.microsoft.com/detail/9nzz5j28gbm2", "idbaba", "100%", APP_ALT)}{pic(GH + "idgtb-releases", "idbaba-how", "100%", HOW_ALT)}</p>
+<p>{"".join(pic(w[0], w[1], "50%", f"{w[2]}: {w[3]}. On the Microsoft Store.") for w in WINDOWS)}</p>
 
-When a Flutter plugin I need falls behind, I patch it. Take my forks of [uni_links]({GH}uni_links), [flutter_notification_listener]({GH}flutter_notification_listener) or [web_browser]({GH}web_browser) if you're stuck on the same thing.
+More on GitHub: [how IDBABA reads an ID]({GH}idgtb-releases), and my forks of [uni_links]({GH}uni_links), [flutter_notification_listener]({GH}flutter_notification_listener) and [web_browser]({GH}web_browser).
 
 <p>{"".join(pic(u, f, "25%", label) for u, f, label, _ in CONTACT)}</p>
 """)

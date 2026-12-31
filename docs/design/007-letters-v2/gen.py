@@ -1,6 +1,6 @@
 """Mockup for the profile README, design 007 (003 after a blind review): MAYANK spelled in six apps, YADAV spelled in a year of days.
 
-Nothing here is live. Real screens come from the portfolio repo beside this one.
+Nothing here is live. screen-*.webp are whole screens from each app's own store art or site.
 Font: Archivo (SIL Open Font License).
 """
 import base64
@@ -11,7 +11,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-SCREENS = ROOT.parent / "captainrogers69.github.io/assets/img/screens"
 data = json.loads((ROOT / "data/contributions.json").read_text())
 INK, WHITE = "#101114", "#ffffff"
 
@@ -21,24 +20,6 @@ def b64(p):
 
 
 FONT = b64(HERE / "Archivo.woff2")
-n = 0
-
-
-def shot(name, x, y, w, ratio, rot=0, rx=.1, delay=0.0):
-    """A real app screen, rounded, optionally leaning. ratio = height / width."""
-    global n
-    n += 1
-    h = w * ratio
-    return (f'<g transform="rotate({rot} {x + w / 2} {y + h / 2})"><g class="up" style="animation-delay:{delay}s">'
-            f'<clipPath id="s{n}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{w * rx}"/></clipPath>'
-            f'<image href="data:image/webp;base64,{b64(next(p for p in (HERE / f"{name}.webp", SCREENS / f"{name}.webp") if p.exists()))}" x="{x}" y="{y}" width="{w}" height="{h}" '
-            f'preserveAspectRatio="xMidYMin slice" clip-path="url(#s{n})"/></g></g>')
-
-
-def poly(pts, fill):
-    return f'<path d="M{"L".join(f"{x} {y}" for x, y in pts)}Z" fill="{fill}"/>'
-
-
 def text(x, y, size, s, fill, anchor="start"):
     return (f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" text-anchor="{anchor}" '
             f'letter-spacing="{-size * .025:.2f}">{s}</text>')
@@ -52,48 +33,58 @@ def save(name, w, h, bg, body, label):
         f'@keyframes up{{from{{transform:translateY(60px)}}}}</style><rect width="{w}" height="{h}" fill="{bg}"/>{body}</svg>')
 
 
-# ---------- MAYANK: one tile per app, 400 x 500, each letter stands on the bottom edge ----------
-L, R, T, B = 24, 376, 100, 500
+# ---------- MAYANK: one tile per app, 400 x 590. A whole phone is one stroke of each letter, its frame in the letter's colour ----------
+L, R, T, B = 24, 376, 104, 590
+
+
+def poly(pts, fill):
+    return f'<path d="M{"L".join(f"{x} {y}" for x, y in pts)}Z" fill="{fill}"/>'
+
+
+def img(name, x, y, w, h, rx, key):
+    return (f'<clipPath id="{key}"><rect x="{x}" y="{y}" width="{w}" height="{h:.1f}" rx="{rx}"/></clipPath><image href="data:image/webp;base64,'
+            f'{b64(HERE / f"{name}.webp")}" x="{x}" y="{y}" width="{w}" height="{h:.1f}" preserveAspectRatio="xMidYMin slice" clip-path="url(#{key})"/>')
+
+
+def phone(name, x, y, w, c, rot=0):
+    """A whole phone, w wide including its frame. Nothing on the screen is cropped except by the tile's bottom edge."""
+    f, sw = 8, w - 16
+    h = sw * 2.165
+    return (f'<g transform="rotate({rot} {x + w / 2} {y + h / 2 + f:.1f})"><g class="up"><rect x="{x}" y="{y}" width="{w}" height="{h + 2 * f:.1f}" rx="{w * .15:.1f}" fill="{c}"/>'
+            + img(name, x + f, y + f, sw, h, round(sw * .125, 1), "p") + "</g></g>")
 
 
 def letter_m(c):
-    return (poly([(L, B), (L, T), (L + 90, T), (L + 90, B)], c) + poly([(R - 90, B), (R - 90, T), (R, T), (R, B)], c)
-            + poly([(L + 20, T), (L + 104, T), (200, 262), (R - 104, T), (R - 20, T), (242, 372), (158, 372)], c)
-            + shot("weave-phone-up-next", 122, 300, 156, 1428 / 700))
+    return (poly([(L, B), (L, T), (112, T), (200, 236), (288, T), (R, T), (R, B)], c) + phone("screen-weave", 88, 244, 224, c))
 
 
-def letter_a_legs(c):
-    return (poly([(L, B), (152, T), (248, T), (124, B)], c) + poly([(110, 352), (300, 352), (300, 420), (90, 420)], c)
-            + shot("go2homes", 190, 106, 140, 3.2, -17.5, delay=.12))
+def letter_a(name, c, flip=False):
+    """One solid leg and the bar, one leaning phone. flip puts the phone on the left leg."""
+    m = (lambda x: 400 - x) if flip else (lambda x: x)
+    leg = poly([(m(8), B), (m(102), 200), (m(190), 200), (m(98), B)], c) + poly([(m(60), 448), (m(230), 448), (m(230), 514), (m(40), 514)], c)
+    return leg + phone(name, m(238) - 108, 122, 216, c, 13 if flip else -13)
 
 
 def letter_y(c):
-    return (poly([(L, T), (L + 108, T), (200, 236), (R - 108, T), (R, T), (248, 330), (248, B), (152, B), (152, 330)], c)
-            + shot("dume-music", 14, 338, 372, 585 / 2066, 0, rx=.05, delay=.2))
-
-
-def letter_a_map(c):
-    a = f"M144 {T}H256L{R} {B}H{R - 100}L254 424H146L{L + 100} {B}H{L}ZM200 208L166 338H234Z"
-    return (f'<clipPath id="a"><path clip-rule="evenodd" d="{a}"/></clipPath><path fill-rule="evenodd" d="{a}" fill="{c}"/>'
-            f'<g clip-path="url(#a)">' + shot("toskie-nearby", 10, -96, 380, 834 / 443, rx=0) + "</g>")
+    return (poly([(L, T), (138, T), (200, 214), (262, T), (R, T), (250, 312), (250, B), (150, B), (150, 312)], c)
+            + "".join(f'<g class="up" style="animation-delay:{k * .1:.1f}s">{img(f, 8, y, 384, 384 * 585 / 2066, 18, f"d{k}")}</g>'
+                      for k, (f, y) in enumerate((("screen-dume-music", 306), ("screen-dume-shelf", 434)))))
 
 
 def letter_n(c):
-    return (poly([(L, B), (L, T), (L + 88, T), (L + 88, B)], c) + poly([(R - 88, B), (R - 88, T), (R, T), (R, B)], c)
-            + f'<clipPath id="n"><path d="M{L} {T}H{L + 112}L{R} {B}H{R - 112}Z"/></clipPath><g clip-path="url(#n)">'
-            + shot("allevents", 0, 80, 400, 470 / 443, rx=0) + "</g>")
+    return (poly([(L, B), (L, T), (112, T), (R - 84, 432), (R - 84, T), (R, T), (R, B), (288, B), (L + 84, 262), (L + 84, B)], c)
+            + phone("screen-allevents", 104, 130, 192, c, -17))
 
 
 def letter_k(c):
-    return (poly([(186, 282), (272, T), (R + 4, T), (268, 300), (R + 8, B), (R - 104, B), (186, 330)], c)
-            + shot("intelligere", L, T, 194, 420 / 194, delay=.16))
+    return (poly([(230, 330), (290, T), (R + 10, T), (296, 340), (R + 14, B), (290, B), (230, 420)], c) + phone("screen-intelligere", L, T, 226, c))
 
 
 # file, app, what I did, field, label colour, letter colour, letter. A new app takes the next letter.
 TILES = [("m-weave", "Weave", "My own app", "#ffc933", INK, INK, letter_m),
-         ("a-go2homes", "Go2Homes", "Product engineer", "#c9b6ff", INK, "#4a1f86", letter_a_legs),
+         ("a-go2homes", "Go2Homes", "Product engineer", "#c9b6ff", INK, "#4a1f86", lambda c: letter_a("screen-go2homes", c)),
          ("y-dume", "DUM-E", "My own app", "#ffb3d1", INK, "#3a1030", letter_y),
-         ("a-toskie", "Toskie", "Product engineer", "#14213d", WHITE, "#d9b8f0", letter_a_map),
+         ("a-toskie", "Toskie", "Product engineer", "#14213d", WHITE, "#d9b8f0", lambda c: letter_a("screen-toskie", c, True)),
          ("n-allevents", "AllEvents", "Mobile engineer", "#ff5b3a", INK, INK, letter_n),
          ("k-intelligere", "Intelligere", "Product engineer", "#12a594", INK, WHITE, letter_k)]
 
@@ -107,8 +98,8 @@ def arrow(size, fg, bg):
 
 for f, name, role, bg, fg, c, draw in TILES:
     alt = f"{name}. {role}. Opens the app's page."
-    save(f"{f}.svg", 400, 500, bg, draw(c) + text(L, 50, 36, name, fg) + text(L, 82, 25, role, fg) + arrow(46, fg, bg), alt)
-    save(f"{f}-s.svg", 400, 530, bg, f'<g transform="translate(0 30)">{draw(c)}</g>' + text(L, 60, 50, name, fg) + text(L, 108, 40, role, fg), alt)
+    save(f"{f}.svg", 400, B, bg, draw(c) + text(L, 50, 36, name, fg) + text(L, 82, 25, role, fg) + arrow(46, fg, bg), alt)
+    save(f"{f}-s.svg", 400, B + 28, bg, f'<g transform="translate(0 28)">{draw(c)}</g>' + text(L, 60, 50, name, fg) + text(L, 108, 40, role, fg), alt)
 
 # ---------- YADAV: 5 letters x 9 weeks + 4 gaps x 2 weeks = the 53 weeks of the calendar ----------
 GLYPH = {"Y": ["##.....##", "###...###", ".###.###.", "..#####..", "...###...", "...###...", "...###..."],
@@ -171,7 +162,7 @@ for _, f, name, role, short, bg, (l1, l2), wide, tight, ratio in WINDOWS:
     alt = f"{name}. {role}. {l1} {l2} On the Microsoft Store."
     save(f"{f}.svg", 600, 440, bg, text(L, 50, 34, name, INK) + text(L, 80, 23, role, INK) + text(L, 142, 46, l1, INK) + text(L, 190, 46, l2, INK)
          + f'<g transform="translate({576 - R} 0)">{arrow(46, INK, bg)}</g>' + window(wide, L, 214, 552, 458 / 1008, 12), alt)
-    save(f"{f}-s.svg", 400, 350, bg, text(L, 60, 48, name, INK) + text(L, 102, 34, short, INK) + window(tight, L, 128, 352, ratio, 14), alt)
+    save(f"{f}-s.svg", 400, 346, bg, text(L, 60, 48, name, INK) + text(L, 102, 34, short, INK) + window(tight, L, 128, 352, ratio, 14), alt)
 
 CONTACT = [(MAIL, "l-mail", "Email me", "#ffc933"), ("https://linkedin.com/in/mayank-mobiledev", "l-in", "LinkedIn", "#c9b6ff"),
            ("https://x.com/captainroger69", "l-x", "X", "#ffb3d1"), ("https://mayank-mobiledev.in", "l-site", "Website", "#ff5b3a")]

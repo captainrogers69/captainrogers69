@@ -1,6 +1,6 @@
 """Mockup for the profile README, design 007 (003 after a blind review): MAYANK spelled in six apps, YADAV spelled in a year of days.
 
-Nothing here is live. screen-*.webp are whole screens from each app's own store art or site.
+Nothing here is live. poster-*.webp are each app's finished store posters, uncropped.
 Font: Archivo (SIL Open Font License).
 """
 import base64
@@ -33,7 +33,7 @@ def save(name, w, h, bg, body, label):
         f'@keyframes up{{from{{transform:translateY(60px)}}}}</style><rect width="{w}" height="{h}" fill="{bg}"/>{body}</svg>')
 
 
-# ---------- MAYANK: one tile per app, 400 x 590. A whole phone is one stroke of each letter, its frame in the letter's colour ----------
+# ---------- MAYANK: one tile per app, 400 x 590. A whole store poster is one stroke of each letter, framed in the letter's colour ----------
 L, R, T, B = 24, 376, 104, 590
 
 
@@ -46,45 +46,44 @@ def img(name, x, y, w, h, rx, key):
             f'{b64(HERE / f"{name}.webp")}" x="{x}" y="{y}" width="{w}" height="{h:.1f}" preserveAspectRatio="xMidYMin slice" clip-path="url(#{key})"/>')
 
 
-def phone(name, x, y, w, c, rot=0):
-    """A whole phone, w wide including its frame. Nothing on the screen is cropped except by the tile's bottom edge."""
+def poster(name, x, y, w, c, rot=0):
+    """A whole store poster (phone-shaped), w wide including its frame, cropped only by the tile's bottom edge."""
     f, sw = 8, w - 16
     h = sw * 2.165
-    return (f'<g transform="rotate({rot} {x + w / 2} {y + h / 2 + f:.1f})"><g class="up"><rect x="{x}" y="{y}" width="{w}" height="{h + 2 * f:.1f}" rx="{w * .15:.1f}" fill="{c}"/>'
-            + img(name, x + f, y + f, sw, h, round(sw * .125, 1), "p") + "</g></g>")
+    return (f'<g transform="rotate({rot} {x + w / 2} {y + h / 2 + f:.1f})"><g class="up"><rect x="{x}" y="{y}" width="{w}" height="{h + 2 * f:.1f}" rx="{w * .1:.1f}" fill="{c}"/>'
+            + img(name, x + f, y + f, sw, h, round(sw * .075, 1), "p") + "</g></g>")
 
 
 def letter_m(c):
-    return (poly([(L, B), (L, T), (112, T), (200, 236), (288, T), (R, T), (R, B)], c) + phone("screen-weave", 88, 244, 224, c))
+    return (poly([(L, B), (L, T), (112, T), (200, 236), (288, T), (R, T), (R, B)], c) + poster("poster-weave", 88, 244, 224, c))
 
 
 def letter_a(name, c, flip=False):
-    """One solid leg and the bar, one leaning phone. flip puts the phone on the left leg."""
+    """One solid leg and the bar, one leaning poster. flip puts it on the left leg."""
     m = (lambda x: 400 - x) if flip else (lambda x: x)
     leg = poly([(m(8), B), (m(102), 200), (m(190), 200), (m(98), B)], c) + poly([(m(60), 448), (m(230), 448), (m(230), 514), (m(40), 514)], c)
-    return leg + phone(name, m(238) - 108, 122, 216, c, 13 if flip else -13)
+    return leg + poster(name, m(238) - 108, 122, 216, c, 13 if flip else -13)
 
 
 def letter_y(c):
     return (poly([(L, T), (138, T), (200, 214), (262, T), (R, T), (250, 312), (250, B), (150, B), (150, 312)], c)
-            + "".join(f'<g class="up" style="animation-delay:{k * .1:.1f}s">{img(f, 8, y, 384, 384 * 585 / 2066, 18, f"d{k}")}</g>'
-                      for k, (f, y) in enumerate((("screen-dume-music", 306), ("screen-dume-shelf", 434)))))
+            + f'<g class="up"><rect x="8" y="306" width="384" height="245" rx="18" fill="{c}"/>{img("poster-dume", 14, 312, 372, 372 / 1.6, 12, "d")}</g>')
 
 
 def letter_n(c):
     return (poly([(L, B), (L, T), (112, T), (R - 84, 432), (R - 84, T), (R, T), (R, B), (288, B), (L + 84, 262), (L + 84, B)], c)
-            + phone("screen-allevents", 104, 130, 192, c, -17))
+            + poster("poster-allevents", 104, 130, 192, c, -17))
 
 
 def letter_k(c):
-    return (poly([(230, 330), (290, T), (R + 10, T), (296, 340), (R + 14, B), (290, B), (230, 420)], c) + phone("screen-intelligere", L, T, 226, c))
+    return (poly([(230, 330), (290, T), (R + 10, T), (296, 340), (R + 14, B), (290, B), (230, 420)], c) + poster("poster-intelligere", L, T, 226, c))
 
 
 # file, app, what I did, field, label colour, letter colour, letter. A new app takes the next letter.
 TILES = [("m-weave", "Weave", "My own app", "#ffc933", INK, INK, letter_m),
-         ("a-go2homes", "Go2Homes", "Product engineer", "#c9b6ff", INK, "#4a1f86", lambda c: letter_a("screen-go2homes", c)),
+         ("a-go2homes", "Go2Homes", "Product engineer", "#c9b6ff", INK, "#4a1f86", lambda c: letter_a("poster-go2homes", c)),
          ("y-dume", "DUM-E", "My own app", "#ffb3d1", INK, "#3a1030", letter_y),
-         ("a-toskie", "Toskie", "Product engineer", "#14213d", WHITE, "#d9b8f0", lambda c: letter_a("screen-toskie", c, True)),
+         ("a-toskie", "Toskie", "Product engineer", "#14213d", WHITE, "#d9b8f0", lambda c: letter_a("poster-toskie", c, True)),
          ("n-allevents", "AllEvents", "Mobile engineer", "#ff5b3a", INK, INK, letter_n),
          ("k-intelligere", "Intelligere", "Product engineer", "#12a594", INK, "#073b35", letter_k)]
 
